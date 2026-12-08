@@ -285,9 +285,6 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
     Returns:
     - Tuple: (number of points, slope, y-intercept, Pearson R).
 
-    """
-
-    """
     Below is the most common type of Deming Regression with Equal Variance
     Here the Lambda ratio is simply set to 1
     """
@@ -348,13 +345,21 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
         ybelow = np.where(x_range <= cutoff, x_range - error1, x_range * (1 - error2 / 100))
 
     scatter_args = {"x": x, "y": y}  # base/mandatory arguments
+
+
     if z is not None and z2 is not None:
         scatter_args.update({"color": z, "symbol": z2, "labels": {"color": z.name, "symbol": z2.name}})
     elif z is not None:
         scatter_args.update({"color": z, "labels": {"color": z.name}})
     elif z2 is not None:
         scatter_args.update({"symbol": z2, "labels": {"symbol": z2.name}})
+    
     scatter_fig = px.scatter(**scatter_args, color_continuous_scale="Bluered_r")
+    
+    # Save the legend title Plotly Express built from `labels`.
+    # It lives in scatter_fig.layout, NOT in the traces.
+    legend_title = scatter_fig.layout.legend.title.text
+    #print(f"Legend title from px.scatter: {legend_title!r}")
 
     # Initialize figure
     fig = go.Figure()
@@ -369,6 +374,8 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
             line=dict(color="rgba(255,255,255,0)"),
             name="Allowable Error",
             showlegend=True,
+            legendrank = 4, # legend rank to have it appears last in the legend
+
         )
     )
 
@@ -378,7 +385,7 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
         if not trace.name: #If the trace doesn't have a name (e.g., when z and z2 are None)
             trace.name = "Samples" # give it a default label
             
-        trace.update(showlegend=True)  # Ensure legend is shown for z2 and z, i.e. use labels above.
+        trace.update(showlegend=True, legendrank=1)  # Ensure legend is shown for z2 and z, i.e. use labels above.
         fig.add_trace(trace)
 
     # Apply color scale to final figure if z is provided
@@ -395,6 +402,8 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
             mode="lines",
             line=dict(color="black", dash="dot", width=0.8),
             name="Line of Identity",
+            legendrank=2  # legend rank to have it appears second in the legend
+
         )
     )
 
@@ -406,6 +415,7 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
             mode="lines",
             line=dict(color="Purple", dash="solid", width=1.0),
             name="Line of Fit",
+            legendrank=3  # legend rank to have it appears third in the legend
         )
     )
 
@@ -421,6 +431,10 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
         showarrow=False,
         font=dict(size=12, color="black"),
     )
+    legend_dict = dict(orientation="h", yanchor="bottom", y=1.02,
+                    xanchor="center", x=0.5)
+    if legend_title:
+        legend_dict["title"] = dict(text=legend_title)
 
     # Update layout
     fig.update_layout(
@@ -428,7 +442,7 @@ def Deming_Plot_Equal_Variance_with_Error2_PX(x, y, z=None, z2=None, **error_inf
         #paper_bgcolor="white",
         xaxis=dict(showgrid=True, gridcolor="lightgrey", title=x.name),
         yaxis=dict(showgrid=True, gridcolor="lightgrey", title=y.name),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
+        legend=legend_dict,
         template="plotly_white",
         width=600,
         height=600,
